@@ -1,10 +1,20 @@
-import { promises as fs } from 'fs';
-import path from 'path';
 import type { User } from '@/lib/definitions';
 
-const usersFilePath = path.join(process.cwd(), 'users.json');
+// These modules are not available in the edge runtime.
+// We will import them dynamically within functions that need them.
+// import { promises as fs } from 'fs';
+// import path from 'path';
+
+const usersFileName = 'users.json';
+
+async function getUsersFilePath() {
+  const path = (await import('path')).default;
+  return path.join(process.cwd(), usersFileName);
+}
 
 export async function getUsers(): Promise<User[]> {
+  const fs = (await import('fs')).promises;
+  const usersFilePath = await getUsersFilePath();
   try {
     const data = await fs.readFile(usersFilePath, 'utf-8');
     return JSON.parse(data) as User[];
@@ -18,6 +28,8 @@ export async function getUsers(): Promise<User[]> {
 }
 
 export async function saveUsers(users: User[]): Promise<void> {
+  const fs = (await import('fs')).promises;
+  const usersFilePath = await getUsersFilePath();
   await fs.writeFile(usersFilePath, JSON.stringify(users, null, 2), 'utf-8');
 }
 
