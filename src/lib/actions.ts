@@ -48,7 +48,10 @@ export async function authenticate(_: unknown, formData: FormData) {
 
   cookies().set('session', user.email, { httpOnly: true, path: '/', sameSite: 'strict' });
 
-  redirect('/dashboard');
+  // Instead of redirecting here, we'll let the middleware handle it
+  // after the client page reloads.
+  revalidatePath('/');
+  return { success: true };
 }
 
 const RegisterSchema = z.object({

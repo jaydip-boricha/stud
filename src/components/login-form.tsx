@@ -10,10 +10,12 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertCircle } from 'lucide-react';
 import { useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
 
 export function LoginForm() {
   const [state, formAction] = useFormState(authenticate, undefined);
   const { toast } = useToast();
+  const router = useRouter();
 
   useEffect(() => {
     if (state?.error) {
@@ -23,7 +25,12 @@ export function LoginForm() {
         description: state.error,
       });
     }
-  }, [state, toast]);
+    if (state?.success) {
+      // The middleware will handle the redirection.
+      // We just need to refresh the page to trigger it.
+      router.refresh();
+    }
+  }, [state, toast, router]);
 
   return (
     <form action={formAction} className="space-y-4">
