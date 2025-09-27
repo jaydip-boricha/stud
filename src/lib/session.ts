@@ -7,13 +7,13 @@ export async function getSession(): Promise<User | null> {
   const session = cookies().get('session')?.value;
   if (!session) return null;
 
-  // The 'users.json' file logic cannot run in the Edge runtime.
-  // We need to dynamically check the runtime environment.
-  if (typeof process.env.VERCEL === 'undefined') {
-    return await getUser(session);
+  try {
+    const user = await getUser(session);
+    return user;
+  } catch (error) {
+    console.error('Failed to get session:', error);
+    return null;
   }
-
-  return null;
 }
 
 export async function logout() {
