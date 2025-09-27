@@ -12,7 +12,6 @@ import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
-import { redirect } from 'next/navigation';
 
 const RegisterSchema = z.object({
   username: z.string().min(3, { message: 'Username must be at least 3 characters.' }),
@@ -98,7 +97,6 @@ export function RegisterForm() {
         title: 'Registration Successful',
         description: 'Welcome! You are now being redirected.',
       });
-      redirect('/dashboard');
     }
   }
 

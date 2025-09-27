@@ -5,5 +5,12 @@
     "email": "test@gmail.com",
     "password": "test@123",
     "imageUrl": null
+  },
+  {
+    "id": "1758952193175",
+    "username": "helo",
+    "email": "helo@gmail.com",
+    "password": "helo@123",
+    "imageUrl": null
   }
 ]

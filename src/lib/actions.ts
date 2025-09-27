@@ -86,7 +86,7 @@ export async function register(_: unknown, formData: FormData): Promise<AuthStat
 
   cookies().set('session', newUser.email, { httpOnly: true, path: '/', sameSite: 'strict' });
   
-  return { success: true };
+  redirect('/dashboard');
 }
 
 export async function getAIHelpForRegistration(
