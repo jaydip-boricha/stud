@@ -8,7 +8,7 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import { format } from 'date-fns';
 
-import { getUser, getUsers, saveUsers } from '@/lib/users';
+import { getUser, createUser, updateUser } from '@/lib/users';
 import { getRegistrationAssistance } from '@/ai/flows/registration-form-error-assistance';
 
 export type AuthState = {
@@ -47,11 +47,8 @@ export async function authenticate(_: unknown, formData: FormData) {
   }
 
   cookies().set('session', user.email, { httpOnly: true, path: '/', sameSite: 'strict' });
-
-  // Instead of redirecting here, we'll let the middleware handle it
-  // after the client page reloads.
-  revalidatePath('/');
-  return { success: true };
+  
+  redirect('/dashboard');
 }
 
 const RegisterSchema = z.object({
@@ -71,21 +68,17 @@ export async function register(_: unknown, formData: FormData): Promise<AuthStat
 
   const { username, email, password } = parsed.data;
 
-  const users = await getUsers();
-  if (users.some(user => user.email === email)) {
+  const existingUser = await getUser(email);
+  if (existingUser) {
     return { error: 'A user with this email already exists.' };
   }
 
-  const newUser = {
-    id: String(Date.now()),
+  const newUser = await createUser({
     username,
     email,
     password, // Passwords should be hashed in a real application
     imageUrl: null,
-  };
-
-  users.push(newUser);
-  await saveUsers(users);
+  });
 
   cookies().set('session', newUser.email, { httpOnly: true, path: '/', sameSite: 'strict' });
   
@@ -143,12 +136,7 @@ export async function uploadImage(_: unknown, formData: FormData): Promise<Uploa
     const bytes = await file.arrayBuffer();
     await fs.writeFile(filePath, Buffer.from(bytes));
 
-    const users = await getUsers();
-    const userIndex = users.findIndex(u => u.id === user.id);
-    if (userIndex !== -1) {
-      users[userIndex].imageUrl = imagePath;
-      await saveUsers(users);
-    }
+    await updateUser(user.id, { imageUrl: imagePath });
 
     revalidatePath('/dashboard');
     return { success: true, imageUrl: imagePath };

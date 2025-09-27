@@ -1,43 +1,48 @@
 import type { User } from '@/lib/definitions';
+import { db } from '@/lib/firebase';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  setDoc,
+  where,
+  updateDoc,
+} from 'firebase/firestore';
 
-// These modules are not available in the edge runtime.
-// We will import them dynamically within functions that need them.
-// import { promises as fs } from 'fs';
-// import path from 'path';
-
-const usersFileName = 'users.json';
-
-async function getUsersFilePath() {
-  const path = (await import('path')).default;
-  return path.join(process.cwd(), usersFileName);
-}
+const usersCollection = collection(db, 'users');
 
 export async function getUsers(): Promise<User[]> {
-  const fs = (await import('fs')).promises;
-  const usersFilePath = await getUsersFilePath();
-  try {
-    const data = await fs.readFile(usersFilePath, 'utf-8');
-    return JSON.parse(data) as User[];
-  } catch (error) {
-    // If the file doesn't exist, return an empty array
-    if (isNodeError(error) && error.code === 'ENOENT') {
-      return [];
-    }
-    throw error;
-  }
-}
-
-export async function saveUsers(users: User[]): Promise<void> {
-  const fs = (await import('fs')).promises;
-  const usersFilePath = await getUsersFilePath();
-  await fs.writeFile(usersFilePath, JSON.stringify(users, null, 2), 'utf-8');
+  const snapshot = await getDocs(usersCollection);
+  const users: User[] = [];
+  snapshot.forEach((doc) => {
+    users.push({ id: doc.id, ...doc.data() } as User);
+  });
+  return users;
 }
 
 export async function getUser(email: string): Promise<User | null> {
-  const users = await getUsers();
-  return users.find(user => user.email === email) || null;
+  const q = query(usersCollection, where('email', '==', email));
+  const snapshot = await getDocs(q);
+  if (snapshot.empty) {
+    return null;
+  }
+  const userDoc = snapshot.docs[0];
+  return { id: userDoc.id, ...userDoc.data() } as User;
 }
 
-function isNodeError(error: unknown): error is NodeJS.ErrnoException {
-  return error instanceof Error;
+export async function createUser(user: Omit<User, 'id'>): Promise<User> {
+  const userRef = doc(usersCollection);
+  const newUser = { ...user, id: userRef.id };
+  await setDoc(userRef, newUser);
+  return newUser;
+}
+
+export async function updateUser(
+  userId: string,
+  updates: Partial<User>
+): Promise<void> {
+  const userRef = doc(db, 'users', userId);
+  await updateDoc(userRef, updates);
 }
