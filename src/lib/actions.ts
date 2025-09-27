@@ -27,7 +27,7 @@ const LoginSchema = z.object({
   password: z.string().min(1, 'Password is required.'),
 });
 
-export async function authenticate(_: unknown, formData: FormData): Promise<AuthState> {
+export async function authenticate(_: unknown, formData: FormData) {
   const parsed = LoginSchema.safeParse(Object.fromEntries(formData.entries()));
 
   if (!parsed.success) {
